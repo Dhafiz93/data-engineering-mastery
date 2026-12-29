@@ -1,0 +1,205 @@
+# Décisions techniques — Togo Weather Data Platform
+
+## 1. Choix de Python
+
+**Décision :** utiliser Python comme langage principal du pipeline.
+
+**Alternatives :** Java, Scala et R.
+
+**Justification :**
+
+- Simplicité de développement.
+- Richesse de l'écosystème Data Engineering.
+- Intégration avec DuckDB.
+- Facilité d'automatisation des traitements.
+- Possibilité d'intégrer ultérieurement Spark et Airflow.
+
+**Limite :** certains traitements intensifs peuvent nécessiter des moteurs optimisés ou distribués.
+
+## 2. Choix de DuckDB
+
+**Décision :** utiliser DuckDB comme moteur de stockage et d'analyse locale.
+
+**Alternatives :** PostgreSQL et SQLite.
+
+**Justification :**
+
+- Architecture embarquée sans serveur indépendant.
+- Lecture directe des fichiers Parquet et CSV.
+- Optimisation des traitements analytiques.
+- Intégration simple avec Python.
+- Faible complexité d'installation.
+
+**Limite :** moins adapté aux applications nécessitant des écritures concurrentes depuis plusieurs processus indépendants.
+
+## 3. Choix du format Parquet
+
+**Décision :** stocker les observations météorologiques au format Parquet.
+
+**Alternatives :** CSV et JSON.
+
+**Justification :**
+
+- Stockage orienté colonnes.
+- Conservation des types de données.
+- Compression native.
+- Meilleure adaptation aux traitements analytiques volumineux.
+
+**Limite :** format binaire non directement lisible par un utilisateur.
+
+## 4. Choix du format CSV pour le référentiel
+
+**Décision :** conserver les données de référence des villes dans un fichier CSV.
+
+**Justification :**
+
+- Faible volume de données.
+- Facilité de consultation et de modification.
+- Compatibilité avec de nombreux outils.
+- Simplicité de maintenance.
+
+## 5. Choix du traitement Batch
+
+**Décision :** traiter les fichiers de données par lots.
+
+**Alternative :** traitement Streaming.
+
+**Justification :**
+
+- Les données sont disponibles sous forme de fichiers.
+- Aucun besoin de traitement en temps réel dans cette première version.
+- Complexité technique réduite.
+- Facilité de test et de reproduction.
+
+Le traitement Streaming pourra être évalué lorsque le projet intégrera des besoins de collecte continue.
+
+## 6. Choix d'une base persistante
+
+**Décision :** utiliser un fichier weather.duckdb plutôt qu'une base uniquement en mémoire.
+
+**Justification :**
+
+- Conservation des données après fermeture du programme.
+- Réutilisation des tables dans Jupyter Notebook.
+- Séparation entre ingestion et analyse.
+- Possibilité de poursuivre les traitements sans recharger systématiquement les fichiers sources.
+
+## 7. Organisation des données dans le schéma raw
+
+**Décision :** regrouper les tables ingérées dans un schéma raw.
+
+**Justification :**
+
+- Séparation logique des données brutes.
+- Amélioration de la lisibilité de la base.
+- Préparation des futures étapes de transformation.
+- Possibilité d'ajouter des schémas staging et analytics.
+
+## 8. Gestion de l'idempotence
+
+**Décision :** utiliser CREATE OR REPLACE TABLE pour l'ingestion initiale.
+
+**Alternatives :** INSERT INTO et chargement incrémental.
+
+**Justification :**
+
+- Éviter l'accumulation de lignes lors des exécutions répétées.
+- Simplifier la réexécution du pipeline.
+- Obtenir un état final identique lorsque les données sources sont identiques.
+
+**Limite :** le remplacement intégral ne conserve pas les anciennes versions des données. Une stratégie incrémentale sera nécessaire pour certains besoins historiques.
+
+## 9. Gestion des chemins avec Pathlib
+
+**Décision :** construire les chemins à partir de l'emplacement du script Python.
+
+**Justification :**
+
+- Éviter les chemins absolus spécifiques à une machine.
+- Réduire la dépendance au répertoire courant du terminal.
+- Améliorer la portabilité du projet.
+- Faciliter la maintenance des chemins.
+
+## 10. Vérification des fichiers sources
+
+**Décision :** vérifier l'existence des fichiers avec is_file() avant leur chargement.
+
+**Justification :**
+
+- Détecter rapidement les données manquantes.
+- Produire des erreurs explicites.
+- Éviter de poursuivre un traitement incomplet.
+
+## 11. Gestion des connexions
+
+**Décision :** utiliser un bloc try/finally pour fermer la connexion DuckDB.
+
+**Justification :**
+
+- Libérer les ressources après le traitement.
+- Réduire les problèmes de verrouillage.
+- Garantir la fermeture normale de la connexion même lorsqu'une exception survient.
+
+## 12. Gestion des dépendances avec uv
+
+**Décision :** utiliser uv pour gérer l'environnement Python.
+
+**Alternatives :** pip, venv, Poetry et Conda.
+
+**Justification :**
+
+- Gestion des dépendances dans pyproject.toml.
+- Verrouillage des versions avec uv.lock.
+- Synchronisation reproductible de l'environnement.
+- Isolation des dépendances du projet.
+
+Une attention particulière doit être accordée à la sélection du même environnement dans le terminal et Jupyter Notebook.
+
+## 13. Utilisation de Jupyter Notebook
+
+**Décision :** séparer l'exploration interactive des scripts d'ingestion automatisés.
+
+**Justification :**
+
+- Faciliter la compréhension des données.
+- Tester les requêtes SQL progressivement.
+- Identifier les anomalies.
+- Conserver des scripts Python indépendants pour les traitements automatisés.
+
+## 14. Gestion des versions avec Git
+
+**Décision :** versionner le code, la configuration et la documentation avec Git et GitHub.
+
+**Justification :**
+
+- Suivre l'évolution du projet.
+- Conserver l'historique des modifications.
+- Faciliter la collaboration.
+- Construire un portfolio professionnel.
+
+Les environnements virtuels, fichiers sensibles, bases locales et données générées sont exclus du versionnement selon les règles du fichier .gitignore.
+
+## 15. Choix de données fictives
+
+**Décision :** commencer avec un jeu de 30 observations météorologiques fictives.
+
+**Justification :**
+
+- Concentrer l'apprentissage sur l'ingestion.
+- Disposer d'un jeu de données contrôlable.
+- Vérifier facilement les résultats.
+- Réduire la dépendance initiale aux services externes.
+
+Cette décision est temporaire. L'intégration de données réelles est prévue lors de l'étude des API.
+
+## 16. Décisions techniques futures
+
+Les choix suivants seront étudiés lors des prochaines étapes :
+
+- Collecte historique et continue via une API.
+- Stratégie de chargement incrémental.
+- Validation et traitement des données rejetées.
+- Orchestration des pipelines.
+- Conteneurisation.
+- Tests automatisés.
+- Stockage analytique à plus grande échelle.

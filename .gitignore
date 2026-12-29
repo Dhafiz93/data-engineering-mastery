@@ -1,35 +1,25 @@
 # Python
-__pycache__/
-*.pyc
 .venv/
 venv/
-.pytest_cache/
-.coverage
+__pycache__/
+*.pyc
 
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# IDE
-.vscode/
-.idea/
-
-# Jupyter Notebook
+# Jupyter
 .ipynb_checkpoints/
+
+# Local databases
+*.duckdb
+*.duckdb.wal
+
+# Generated datasets
+**/data/raw/
+**/data/processed/
 
 # Logs
 *.log
 logs/
 
-# Operating system
-.DS_Store
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.bak
-
-# Local and sensitive data
-data/raw/
-data/private/
+# Environment variables
+.env
+.env.*
+!.env.example
